@@ -28,4 +28,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AR-Esser-VST3-${{ matrix.os }}
-if-no-files-found: error
+          path: build/AR_Esser_artefacts/**/VST3/**
+          if-no-files-found: error
