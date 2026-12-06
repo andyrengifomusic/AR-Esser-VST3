@@ -28,7 +28,10 @@ public:
                       juce::ComboBox& box) override;
 };
 
-classjuce::ComponentString& labelText, const juce::String& unitText,
+class KnobWithReadout : public juce::Component
+{
+public:
+    KnobWithReadout(const juce::String& labelText, const juce::String& unitText,
                     int decimalsCount, juce::Colour accentCol);
 
     void resized() override;
@@ -53,11 +56,13 @@ public:
     void paint(juce::Graphics& g) override;
     void resized() override;
     void mouseDown(const juce::MouseEvent& e) override;
-    void mouseDrag(conste) override;) override;
+    void mouseDrag(const juce::MouseEvent& e) override;
+    void mouseUp(const juce::MouseEvent& e) override;
 
 private:
     void timerCallback() override;
-    void computeFft(const std::array<float, AREring,
+    void computeFft(const std::array<float, AREsserAudioProcessor::kFftSize>& ring,
+                    int writeIdx, std::vector<float>& outDb);
 
     float freqToX(float freq, float width) const noexcept;
     float xToFreq(float x, float width) const noexcept;
@@ -73,7 +78,8 @@ private:
     enum class DragTarget { None, Threshold, MinFreq, MaxFreq };
     DragTarget dragTarget = DragTarget::None;
 
-    fft { 11 }; // 2048 pointsFunction<float> window { 2048, juce::dsp::WindowingFunction<float>::hann };
+    juce::dsp::FFT fft { 11 }; // 2048 points
+    juce::dsp::WindowingFunction<float> window { 2048, juce::dsp::WindowingFunction<float>::hann };
     std::vector<float> fftWorkspace;
     std::vector<float> inSpecDb, sibSpecDb, bodySpecDb;
 };
@@ -123,12 +129,14 @@ private:
     // Parallel channels
     juce::TextButton sibSoloBtn { "S" }, sibMuteBtn { "M" };
     juce::Slider sibGainSlider, sibWidthSlider;
-    bodySoloBtn { "S" }, bodyMuteBtn { "M" };Slider bodyGainSlider, bodyWidthSlider;
+    juce::TextButton bodySoloBtn { "S" }, bodyMuteBtn { "M" };
+    juce::Slider bodyGainSlider, bodyWidthSlider;
     float sibMeterNorm = 0.0f, bodyMeterNorm = 0.0f;
 
     // FX Rack
     bool activeFxIsSib = true;
-    int selectedFxMod = Layerjuce::TextButton sibFxTabBtn { "SIBILANCE FX" };
+    int selectedFxMod = LayerDSP::Comp;
+    juce::TextButton sibFxTabBtn { "SIBILANCE FX" };
     juce::TextButton bodyFxTabBtn { "BODY FX" };
     juce::TextButton moveLeftBtn { "<" };
     juce::TextButton moveRightBtn { ">" };
@@ -166,7 +174,10 @@ private:
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AREsserMainView)
 };
 
-class ARjuce::ResizableCornerComponent* componentToResize, juce::ComponentBoundsConstrainer* constrainer)
+class ARResizeGrip : public juce::ResizableCornerComponent
+{
+public:
+    ARResizeGrip(juce::Component* componentToResize, juce::ComponentBoundsConstrainer* constrainer)
         : juce::ResizableCornerComponent(componentToResize, constrainer) {}
 
     void paint(juce::Graphics& g) override
