@@ -276,7 +276,8 @@ public:
             }
             else if (mod == DeHarsh && fx.dhOn)
             {
-                const float det = std::max(std::abs(l),deharshEnv = det > deharshEnv
+                const float det = std::max(std::abs(l), std::abs(r));
+                deharshEnv = det > deharshEnv
                     ? dhAttCoeff * deharshEnv + (1.0f - dhAttCoeff) * det
                     : dhRelCoeff * deharshEnv + (1.0f - dhRelCoeff) * det;
                 const float envDb = 20.0f * std::log10(std::max(1e-6f, deharshEnv));
