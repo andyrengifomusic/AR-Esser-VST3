@@ -159,11 +159,11 @@ public:
         sr = sampleRate > 1000.0 ? sampleRate : 44100.0;
         reset();
 
-        const int maxChorus = std::max(64, static_cast<int>(sr * 0.06));
+        const size_t maxChorus = static_cast<size_t>(std::max(64, static_cast<int>(sr * 0.06)));
         chorusBufL.assign(maxChorus, 0.0f);
         chorusBufR.assign(maxChorus, 0.0f);
 
-        const int maxDelay = std::max(256, static_cast<int>(sr * 1.2));
+        const size_t maxDelay = static_cast<size_t>(std::max(256, static_cast<int>(sr * 1.2)));
         delayBufL.assign(maxDelay, 0.0f);
         delayBufR.assign(maxDelay, 0.0f);
 
@@ -171,11 +171,11 @@ public:
         const double scale = sr / 44100.0;
         for (int i = 0; i < 4; ++i)
         {
-            combsL[i].buf.assign(std::max(16, static_cast<int>(combTimes[i] * scale)), 0.0f);
+            combsL[i].buf.assign(static_cast<size_t>(std::max(16, static_cast<int>(combTimes[i] * scale))), 0.0f);
             combsL[i].idx = 0;
             combsL[i].lp = 0.0f;
 
-            combsR[i].buf.assign(std::max(16, static_cast<int>((combTimes[i] + 23) * scale)), 0.0f);
+            combsR[i].buf.assign(static_cast<size_t>(std::max(16, static_cast<int>((combTimes[i] + 23) * scale))), 0.0f);
             combsR[i].idx = 0;
             combsR[i].lp = 0.0f;
         }
@@ -183,18 +183,18 @@ public:
         const int apTimes[2] = { 556, 441 };
         for (int i = 0; i < 2; ++i)
         {
-            apsL[i].buf.assign(std::max(16, static_cast<int>(apTimes[i] * scale)), 0.0f);
+            apsL[i].buf.assign(static_cast<size_t>(std::max(16, static_cast<int>(apTimes[i] * scale))), 0.0f);
             apsL[i].idx = 0;
 
-            apsR[i].buf.assign(std::max(16, static_cast<int>((apTimes[i] + 23) * scale)), 0.0f);
+            apsR[i].buf.assign(static_cast<size_t>(std::max(16, static_cast<int>((apTimes[i] + 23) * scale))), 0.0f);
             apsR[i].idx = 0;
         }
 
-        const int maxPreDelay = std::max(32, static_cast<int>(sr * 0.15));
+        const size_t maxPreDelay = static_cast<size_t>(std::max(32, static_cast<int>(sr * 0.15)));
         preDelayBufL.assign(maxPreDelay, 0.0f);
         preDelayBufR.assign(maxPreDelay, 0.0f);
 
-        const int maxPitch = std::max(128, static_cast<int>(sr * 0.08));
+        const size_t maxPitch = static_cast<size_t>(std::max(128, static_cast<int>(sr * 0.08)));
         pitchBufL.assign(maxPitch, 0.0f);
         pitchBufR.assign(maxPitch, 0.0f);
     }
@@ -238,8 +238,9 @@ public:
         delayLp.setLowPass(sr, p.dlyHiCut, 0.7071);
 
         compAttCoeff = std::exp(-1.0f / (std::max(0.2f, p.compAttMs) * 0.001f * static_cast<float>(sr)));
-        compRelCoeff =/ (std::max(5.0f, p.compRelMs) * 0.001f * static_cast<float>(sr)));
-        dhAttCoeff =/ (1.5f * 0.001f * static_cast<float>(sr)));0.0f * 0.001f * static_cast<float>(sr)));
+        compRelCoeff = std::exp(-1.0f / (std::max(5.0f, p.compRelMs) * 0.001f * static_cast<float>(sr)));
+        dhAttCoeff = std::exp(-1.0f / (1.5f * 0.001f * static_cast<float>(sr)));
+        dhRelCoeff = std::exp(-1.0f / (40.0f * 0.001f * static_cast<float>(sr)));
     }
 
     inline float readInterp(const std::vector<float>& buf, double readPos) const noexcept
@@ -251,7 +252,7 @@ public:
         const int i0 = static_cast<int>(p);
         const int i1 = (i0 + 1) % len;
         const float frac = static_cast<float>(p - i0);
-        return buf[i0] * (1.0f - frac) + buf[i1] * frac;
+        return buf[static_cast<size_t>(i0)] * (1.0f - frac) + buf[static_cast<size_t>(i1)] * frac;
     }
 
     void processSample(float& l, float& r, const LayerFxParams& fx, const std::array<int, 8>& order, int sampleIdx) noexcept
@@ -260,7 +261,7 @@ public:
 
         for (int m = 0; m < 8; ++m)
         {
-            const int mod = order[m];
+            const int mod = order[static_cast<size_t>(m)];
 
             if (mod == Eq && fx.eqOn)
             {
@@ -275,8 +276,7 @@ public:
             }
             else if (mod == DeHarsh && fx.dhOn)
             {
-                const float det = std::max(std::abs(l), std::abs(r));
-                deharshEnv = det > deharshEnv
+                const float det = std::max(std::abs(l),deharshEnv = det > deharshEnv
                     ? dhAttCoeff * deharshEnv + (1.0f - dhAttCoeff) * det
                     : dhRelCoeff * deharshEnv + (1.0f - dhRelCoeff) * det;
                 const float envDb = 20.0f * std::log10(std::max(1e-6f, deharshEnv));
@@ -310,16 +310,21 @@ public:
                 const float driveAmt = 1.0f + (fx.satDrive / 100.0f) * 7.5f;
                 const float mix = fx.satMix / 100.0f;
                 float satL = l, satR = r;
-                if (fx.satMode == 0) // Tube
+                if (fx.satMode == 0)
                 {
                     const float norm = std::tanh(driveAmt * 0.65f + 0.35f);
                     satL = std::tanh(l * driveAmt + 0.08f * l * l) / norm;
-                    satR =* driveAmt + 0.08f * r * r) / norm;                }
-                else if (fx.satMode == 1) // Tape
+                    satR = std::tanh(r * driveAmt + 0.08f * r * r) / norm;
+                }
+                else if (fx.satMode == 1)
                 {
                     const float norm = std::max(1.0f, std::sqrt(driveAmt) * 0.85f);
                     satL = std::tanh(l * driveAmt) / norm;
-                    satR =* driveAmt) / norm;                    const float xL = l * driveAmt;
+                    satR = std::tanh(r * driveAmt) / norm;
+                }
+                else
+                {
+                    const float xL = l * driveAmt;
                     const float xR = r * driveAmt;
                     satL = (xL / (1.0f + std::abs(xL))) * 1.15f;
                     satR = (xR / (1.0f + std::abs(xR))) * 1.15f;
@@ -332,8 +337,8 @@ public:
             else if (mod == Chorus && fx.choOn)
             {
                 const int cLen = static_cast<int>(chorusBufL.size());
-                chorusBufL[chorusIdx] = l;
-                chorusBufR[chorusIdx] = r;
+                chorusBufL[static_cast<size_t>(chorusIdx)] = l;
+                chorusBufR[static_cast<size_t>(chorusIdx)] = r;
                 chorusPhase = std::fmod(chorusPhase + fx.choRate / sr, 1.0);
                 const double lfoL = 0.5 + 0.5 * std::sin(2.0 * juce::MathConstants<double>::pi * chorusPhase);
                 const double lfoR = 0.5 + 0.5 * std::sin(2.0 * juce::MathConstants<double>::pi * chorusPhase + juce::MathConstants<double>::halfPi);
@@ -351,18 +356,18 @@ public:
                 const int dLen = static_cast<int>(delayBufL.size());
                 const int delaySamps = juce::jlimit(1, dLen - 2, static_cast<int>((fx.dlyTimeMs / 1000.0) * sr));
                 const int readPos = (delayIdx - delaySamps + dLen) % dLen;
-                float dL = delayLp.processL(delayBufL[readPos]);
-                float dR = delayLp.processR(delayBufR[readPos]);
+                float dL = delayLp.processL(delayBufL[static_cast<size_t>(readPos)]);
+                float dR = delayLp.processR(delayBufR[static_cast<size_t>(readPos)]);
                 const float fb = std::min(0.88f, fx.dlyFb / 100.0f);
                 if (fx.dlyPingPong)
                 {
-                    delayBufL[delayIdx] = l + dR * fb;
-                    delayBufR[delayIdx] = r + dL * fb;
+                    delayBufL[static_cast<size_t>(delayIdx)] = l + dR * fb;
+                    delayBufR[static_cast<size_t>(delayIdx)] = r + dL * fb;
                 }
                 else
                 {
-                    delayBufL[delayIdx] = l + dL * fb;
-                    delayBufR[delayIdx] = r + dR * fb;
+                    delayBufL[static_cast<size_t>(delayIdx)] = l + dL * fb;
+                    delayBufR[static_cast<size_t>(delayIdx)] = r + dR * fb;
                 }
                 delayIdx = (delayIdx + 1) % dLen;
                 const float mix = fx.dlyMix / 100.0f;
@@ -374,10 +379,10 @@ public:
                 const int pLen = static_cast<int>(preDelayBufL.size());
                 const int pdSamps = juce::jlimit(1, pLen - 2, static_cast<int>((fx.revPreDelayMs / 1000.0) * sr));
                 const int pdRead = (preDelayIdx - pdSamps + pLen) % pLen;
-                const float pL = preDelayBufL[pdRead];
-                const float pR = preDelayBufR[pdRead];
-                preDelayBufL[preDelayIdx] = l;
-                preDelayBufR[preDelayIdx] = r;
+                const float pL = preDelayBufL[static_cast<size_t>(pdRead)];
+                const float pR = preDelayBufR[static_cast<size_t>(pdRead)];
+                preDelayBufL[static_cast<size_t>(preDelayIdx)] = l;
+                preDelayBufR[static_cast<size_t>(preDelayIdx)] = r;
                 preDelayIdx = (preDelayIdx + 1) % pLen;
 
                 const float roomFb = 0.62f + (fx.revSize / 100.0f) * 0.31f;
@@ -385,35 +390,35 @@ public:
                 float revL = 0.0f, revR = 0.0f;
                 const float monoIn = (pL + pR) * 0.25f;
 
-                for (int c = 0; c < 4; ++c)
+                for (size_t c = 0; c < 4; ++c)
                 {
                     auto& cL = combsL[c];
-                    const float outC = cL.buf[cL.idx];
+                    const float outC = cL.buf[static_cast<size_t>(cL.idx)];
                     cL.lp = outC * (1.0f - damp) + cL.lp * damp;
-                    cL.buf[cL.idx] = monoIn + cL.lp * roomFb;
+                    cL.buf[static_cast<size_t>(cL.idx)] = monoIn + cL.lp * roomFb;
                     cL.idx = (cL.idx + 1) % static_cast<int>(cL.buf.size());
                     revL += outC;
 
                     auto& cR = combsR[c];
-                    const float outCR = cR.buf[cR.idx];
+                    const float outCR = cR.buf[static_cast<size_t>(cR.idx)];
                     cR.lp = outCR * (1.0f - damp) + cR.lp * damp;
-                    cR.buf[cR.idx] = monoIn + cR.lp * roomFb;
+                    cR.buf[static_cast<size_t>(cR.idx)] = monoIn + cR.lp * roomFb;
                     cR.idx = (cR.idx + 1) % static_cast<int>(cR.buf.size());
                     revR += outCR;
                 }
-                for (int a = 0; a < 2; ++a)
+                for (size_t a = 0; a < 2; ++a)
                 {
                     auto& aL = apsL[a];
-                    const float bL = aL.buf[aL.idx];
+                    const float bL = aL.buf[static_cast<size_t>(aL.idx)];
                     const float vL = -revL + bL;
-                    aL.buf[aL.idx] = revL + bL * 0.5f;
+                    aL.buf[static_cast<size_t>(aL.idx)] = revL + bL * 0.5f;
                     aL.idx = (aL.idx + 1) % static_cast<int>(aL.buf.size());
                     revL = vL;
 
                     auto& aR = apsR[a];
-                    const float bR = aR.buf[aR.idx];
+                    const float bR = aR.buf[static_cast<size_t>(aR.idx)];
                     const float vR = -revR + bR;
-                    aR.buf[aR.idx] = revR + bR * 0.5f;
+                    aR.buf[static_cast<size_t>(aR.idx)] = revR + bR * 0.5f;
                     aR.idx = (aR.idx + 1) % static_cast<int>(aR.buf.size());
                     revR = vR;
                 }
@@ -426,8 +431,8 @@ public:
                 if (std::abs(fx.pitSemi) < 0.01f && std::abs(fx.pitCents) < 0.5f)
                     continue;
                 const int pLen = static_cast<int>(pitchBufL.size());
-                pitchBufL[pitchWrite] = l;
-                pitchBufR[pitchWrite] = r;
+                pitchBufL[static_cast<size_t>(pitchWrite)] = l;
+                pitchBufR[static_cast<size_t>(pitchWrite)] = r;
                 const double semiTotal = fx.pitSemi + fx.pitCents / 100.0;
                 const double ratio = std::pow(2.0, semiTotal / 12.0);
                 const double win = pLen * 0.65;
@@ -483,7 +488,8 @@ private:
     double pitchPhase = 0.0;
 };
 
-class AREsserAudioProcessor : public ju{
+class AREsserAudioProcessor : public juce::AudioProcessor
+{
 public:
     AREsserAudioProcessor();
     ~AREsserAudioProcessor() override = default;
@@ -496,7 +502,8 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const jugetName() const override { return JucePlugin_Name; } override { return false; }
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.5; }
@@ -513,16 +520,13 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-    // FX ordering per layer (0..7)
     std::array<std::atomic<int>, 8> sibOrder;
     std::array<std::atomic<int>, 8> bodyOrder;
     void moveFxModule(bool isSibilance, int modId, int delta);
 
-    // A/B slot switching
-    void setActiveABSlot(int slot); // 0 = A, 1 = B
+    void setActiveABSlot(int slot);
     int getActiveABSlot() const noexcept { return activeSlot; }
 
-    // Telemetry for Editor
     std::atomic<float> meterSibOutDb { -60.0f };
     std::atomic<float> meterBodyOutDb { -60.0f };
     std::atomic<float> meterSibGrDb { 0.0f };
@@ -564,5 +568,8 @@ private:
 
     void initDefaultOrders();
     void loadLayerFxFromAPVTS(const juce::String& prefix, LayerFxParams& out) const;
-    captureSlotTree() const;DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AREsserAudioProcessor)
+    juce::ValueTree captureSlotTree() const;
+    void restoreSlotTree(const juce::ValueTree& tree);
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AREsserAudioProcessor)
 };
