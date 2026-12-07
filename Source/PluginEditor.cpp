@@ -18,7 +18,9 @@ const char* getModuleShortName(int modId)
     {
         case LayerDSP::Eq:      return "EQ";
         case LayerDSP::DeHarsh: return "DE-HARSH";
-        casereturn "COMP";        case LayerDSP::Chorus:  return "CHORUS";
+        case LayerDSP::Comp:    return "COMP";
+        case LayerDSP::Sat:     return "SAT";
+        case LayerDSP::"CHORUS";Slider`**
         case LayerDSP::Delay:   return "DELAY";
         case LayerDSP::Reverb:  return "REVERB";
         case LayerDSP::Pitch:   return "PITCH";
@@ -56,7 +58,9 @@ void AREsserLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int w
     juce::Path bgArc;
     bgArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
     g.setColour(juce::Colour(0xff27272a));
-    g.strokePath(bgArc, juce::PathStrokeType(2.4f, juce::PathStrokejuce::PathStrokeType::rounded));PosProportional > 0.001f)
+    g.strokePath(bgArc, juce::PathStrokeType(2.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+    if (sliderPosProportional > 0.001f)
     {
         juce::Path valArc;
         valArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, toAngle, true);
@@ -130,7 +134,8 @@ void AREsserLookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int w
         const float scrH = capH - 5.0f;
         g.setColour(juce::Colours::black);
         g.fillRoundedRectangle(capX + 4.0f, capY + 2.5f, scrW, scrH, 1.5f);
-        g.setColour(g.drawRoundedRectangle(capX + 4.0f, capY + 2.5f, scrW, scrH, 1.5f, 0.8f);
+        g.setColour(juce::Colour(0xff3f3f46));
+        g.drawRoundedRectangle(capX + 4.0f, capY + 2.5f, scrW, scrH, 1.5f, 0.8f);
 
         const double v = slider.getValue();
         juce::String txt = (v > 0.05 ? "+" : "") + juce::String(v, 1);
@@ -198,7 +203,8 @@ KnobWithReadout::KnobWithReadout(const juce::String& labelText, const juce::Stri
 
     slider.onValueChange = [this]()
     {
-txt = juce::String(slider.getValue(), decimals);
+        juce::String txt = juce::String(slider.getValue(), decimals);
+        if (unit.isNotEmpty())
             txt << " " << unit;
         readout.setText(txt, juce::dontSendNotification);
     };
@@ -226,7 +232,9 @@ WaveformSpectrumDisplay::WaveformSpectrumDisplay(AREsserAudioProcessor& p)
     fftWorkspace.assign(2 * AREsserAudioProcessor::kFftSize, 0.0f);
     inSpecDb.assign(AREsserAudioProcessor::kFftSize / 2, -66.0f);
     sibSpecDb.assign(AREsserAudioProcessor::kFftSize / 2, -66.0f);
-    bodySpecDb.assign(AREsser/ 2, -66.0f);(waveBtn);
+    bodySpecDb.assign(AREsserAudioProcessor::kFftSize / 2, -66.0f);
+
+    addAndMakeVisible(waveBtn);
     addAndMakeVisible(specBtn);
 
     auto styleToggle = [this](juce::TextButton& b, bool active)
@@ -264,7 +272,8 @@ void WaveformSpectrumDisplay::resized()
     waveBtn.setBounds(topBar.removeFromRight(68));
 }
 
-void Waveform{
+void WaveformSpectrumDisplay::timerCallback()
+{
     if (spectrumMode)
     {
         const int wIdx = processor.specWriteIdx.load(std::memory_order_acquire);
@@ -275,7 +284,8 @@ void Waveform{
     repaint();
 }
 
-void WaveformSpectrumDisplay::computeFft(const std::array<float, AREsserring,Db)
+void WaveformSpectrumDisplay::computeFft(const std::array<float, AREsserAudioProcessor::kFftSize>& ring,
+                                         int writeIdx, std::vector<float>& outDb)
 {
     constexpr int N = AREsserAudioProcessor::kFftSize;
     std::fill(fftWorkspace.begin(), fftWorkspace.end(), 0.0f);
@@ -389,7 +399,8 @@ void WaveformSpectrumDisplay::paint(juce::Graphics& g)
             g.drawHorizontalLine(static_cast<int>(midY - dy), 0.0f, w);
             g.drawHorizontalLine(static_cast<int>(midY + dy), 0.0f, w);
             g.setColour(juce::Colour(0xff52525b));
-            g.drawText(4, static_cast<int>(midY - dy - 11), 28, 10, juce::Justification::left, false);
+            g.drawText(juce::String(dbRef), 4, static_cast<int>(midY - dy - 11), 28, 10, juce::Justification::left, false);
+
         }
 
         constexpr int count = AREsserAudioProcessor::kWaveHistorySize;
@@ -496,7 +507,10 @@ void WaveformSpectrumDisplay::paint(juce::Graphics& g)
         g.setColour(juce::Colour(0xffa1a1aa).withAlpha(0.32f));
         g.strokePath(inPath, juce::PathStrokeType(1.0f));
 
-        g.setColour(g.strokePath(bodyPath, jujuce::ColourGradient sibGrad(juce::Colour(0xff84cc16).withAlpha(0.45f), 0.0f, oy,
+        g.setColour(juce::Colour(0xfff59e0b));
+        g.strokePath(bodyPath, juce::PathStrokeType(1.6f));
+
+        juce::ColourGradient sibGrad(juce::Colour(0xff84cc16).withAlpha(0.45f), 0.0f, oy,
                                      juce::Colour(0xff10b981).withAlpha(0.04f), 0.0f, oy + h, false);
         g.setGradientFill(sibGrad);
         g.fillPath(sibFillPath);
@@ -615,7 +629,8 @@ void WaveformSpectrumDisplay::mouseUp(const juce::MouseEvent&)
     if (dragTarget == DragTarget::MinFreq) { if (auto* p = processor.apvts.getParameter("minFreq")) p->endChangeGesture(); }
     else if (dragTarget == DragTarget::MaxFreq) { if (auto* p = processor.apvts.getParameter("maxFreq")) p->endChangeGesture(); }
     else if (dragTarget == DragTarget::Threshold) { if (auto* p = processor.apvts.getParameter("threshold")) p->endChangeGesture(); }
-    dragTarget =}
+    dragTarget = DragTarget::None;
+}
 
 //==============================================================================
 AREsserMainView::AREsserMainView(AREsserAudioProcessor& p)
@@ -697,7 +712,9 @@ AREsserMainView::AREsserMainView(AREsserAudioProcessor& p)
     // Detection knobs
     const juce::Colour emerald(0xff4ade80);
     const juce::Colour amber(0xfffbbf24);
-    constzinc(0xffd4d4d8);unique<KnobWithReadout>("THRESHOLD", "dB", 1, amber);
+    const juce::Colour zinc(0xffd4d4d8);
+
+    threshKnob = std::make_unique<KnobWithReadout>("THRESHOLD", "dB", 1, amber);
     sensKnob = std::make_unique<KnobWithReadout>("SENSITIVITY", "%", 0, emerald);
     minFreqKnob = std::make_unique<KnobWithReadout>("MIN FREQ", "Hz", 0, emerald);
     maxFreqKnob = std::make_unique<KnobWithReadout>("MAX FREQ", "Hz", 0, emerald);
@@ -791,7 +808,8 @@ AREsserMainView::AREsserMainView(AREsserAudioProcessor& p)
     startTimerHz(30);
 }
 
-void ARE{
+void AREsserMainView::updateListenButtons()
+{
     const int cur = static_cast<int>(std::round(processor.apvts.getRawParameterValue("listenMode")->load()));
     for (int i = 0; i < 4; ++i)
     {
@@ -812,7 +830,8 @@ void ARE{
 
 void AREsserMainView::refreshFxSlotButtons()
 {
-    const auto& order = activeFxIsSib ? processor.sibconst juce::String prefix = activeFxIsSib ? "sib_" : "body_";
+    const auto& order = activeFxIsSib ? processor.sibOrder : processor.bodyOrder;
+    const juce::String prefix = activeFxIsSib ? "sib_" : "body_";
     const juce::Colour accent = activeFxIsSib ? juce::Colour(0xff4ade80) : juce::Colour(0xfffbbf24);
 
     sibFxTabBtn.setColour(juce::TextButton::buttonColourId, activeFxIsSib ? juce::Colour(0xff064e3b) : juce::Colour(0xff09090b));
@@ -829,7 +848,8 @@ void AREsserMainView::refreshFxSlotButtons()
         const bool isOn = processor.apvts.getRawParameterValue(prefix + powerIds[modId])->load() >= 0.5f;
 
         fxSlotSelectBtns[slot].setButtonText(getModuleShortName(modId));
-        fxSlotSelectBtns[slot].setColour(juce::TextisSelected ? juce::Colour(0xff27272a) : juce::Colour(0xff09090b));
+        fxSlotSelectBtns[slot].setColour(juce::TextButton::buttonColourId,
+                                         isSelected ? juce::Colour(0xff27272a) : juce::Colour(0xff09090b));
         fxSlotSelectBtns[slot].setColour(juce::TextButton::textColourOffId,
                                          isOn ? juce::Colour(0xfff4f4f5) : juce::Colour(0xff71717a));
         fxSlotSelectBtns[slot].getProperties().set("borderCol",
@@ -845,7 +865,9 @@ void AREsserMainView::refreshFxSlotButtons()
         fxSlotPowerBtns[slot].setColour(juce::TextButton::buttonColourId,
                                         isOn ? accent.withAlpha(0.25f) : juce::Colour(0xff18181b));
         fxSlotPowerBtns[slot].setColour(juce::TextButton::textColourOnId, accent);
-        fxSlotPowerBtns[slot].setColour(juce::TextButton::textColourOffId, jufxSlotPowerBtns[slot].onClick = [this, prefix, modId, powerIds]()
+        fxSlotPowerBtns[slot].setColour(juce::TextButton::textColourOffId, juce::Colour(0xff52525b));
+
+        fxSlotPowerBtns[slot].onClick = [this, prefix, modId, powerIds]()
         {
             if (auto* param = processor.apvts.getParameter(prefix + powerIds[modId]))
             {
@@ -919,7 +941,8 @@ void AREsserMainView::rebuildFxModuleControls()
         addKnob("DEPTH", "cho_depth", "%", 0, accent);
         addKnob("MIX", "cho_mix", "%", 0, accent);
     }
-    else if (selectedFxMod == Layer{
+    else if (selectedFxMod == LayerDSP::Delay)
+    {
         addKnob("TIME", "dly_time", "ms", 0, accent);
         addKnob("FEEDBACK", "dly_fb", "%", 0, accent);
         addKnob("HI-CUT", "dly_hicut", "Hz", 0, accent);
@@ -958,7 +981,9 @@ void AREsserMainView::timerCallback()
 
     const float pL = processor.meterOutPeakL.load(std::memory_order_relaxed);
     const float pR = processor.meterOutPeakR.load(std::memory_order_relaxed);
-    outMeterL =outMeterL * 0.86f);outMeterR * 0.86f); = outMeterL > 1e-4f ? juce::String(20.0f * std::log10(outMeterL), 1) : "-inf";
+    outMeterL = std::max(pL, outMeterL * 0.86f);
+    outMeterR = std::max(pR, outMeterR * 0.86f);
+    outDbTextL = outMeterL > 1e-4f ? juce::String(20.0f * std::log10(outMeterL), 1) : "-inf";
     outDbTextR = outMeterR > 1e-4f ? juce::String(20.0f * std::log10(outMeterR), 1) : "-inf";
 
     const float rawSep = processor.meterSepRatio.load(std::memory_order_relaxed);
@@ -972,7 +997,9 @@ void AREsserMainView::timerCallback()
     bypassBtn.setButtonText(byp ? "BYPASSED" : "ACTIVE");
     bypassBtn.setColour(juce::TextButton::buttonColourId, byp ? juce::Colour(0xff4c0519) : juce::Colour(0xff064e3b));
     bypassBtn.setColour(juce::TextButton::textColourOffId, byp ? juce::Colour(0xfffda4af) : juce::Colour(0xff6ee7b7));
-    bypassBtn.setColour(juce::TextButton::textColourOnId, byp ? juce::Colour(0xfffda4af) :const bool isA = processor.getActiveABSlot() == 0;
+    bypassBtn.setColour(juce::TextButton::textColourOnId, byp ? juce::Colour(0xfffda4af) : juce::Colour(0xff6ee7b7));
+
+    const bool isA = processor.getActiveABSlot() == 0;
     slotABtn.setColour(juce::TextButton::buttonColourId, isA ? juce::Colour(0xff3f3f46) : juce::Colours::black);
     slotBBtn.setColour(juce::TextButton::buttonColourId, !isA ? juce::Colour(0xff3f3f46) : juce::Colours::black);
 
@@ -985,7 +1012,9 @@ void AREsserMainView::timerCallback()
     adaptBtn.setButtonText(adp ? "ON" : "OFF");
     adaptBtn.setColour(juce::TextButton::buttonColourId, adp ? juce::Colour(0xff064e3b) : juce::Colour(0xff18181b));
     adaptBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff6ee7b7));
-    adaptBtn.setColour(juce::TextButton::textColourOffId, juconst bool modOn = activeModPowerBtn.getToggleState();
+    adaptBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xff71717a));
+
+    const bool modOn = activeModPowerBtn.getToggleState();
     activeModPowerBtn.setButtonText(modOn ? "ON" : "BYPASSED");
     const juce::Colour tabCol = activeFxIsSib ? juce::Colour(0xff6ee7b7) : juce::Colour(0xfffcd34d);
     activeModPowerBtn.setColour(juce::TextButton::buttonColourId,
@@ -996,7 +1025,8 @@ void AREsserMainView::timerCallback()
 
     const bool ppOn = delayPingPongBtn.getToggleState();
     delayPingPongBtn.setButtonText(ppOn ? "PP: ON" : "PP: OFF");
-    delayPingPongBtn.setColour(juce::TextButton::buttonColourId, ppOn ? juce::Colour(0xff064e3b) :delayPingPongBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff6ee7b7));
+    delayPingPongBtn.setColour(juce::TextButton::buttonColourId, ppOn ? juce::Colour(0xff064e3b) : juce::Colour(0xff18181b));
+    delayPingPongBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff6ee7b7));
     delayPingPongBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xff71717a));
 
     sibSoloBtn.setColour(juce::TextButton::buttonColourId, sibSoloBtn.getToggleState() ? juce::Colour(0xff78350f) : juce::Colour(0xff18181b));
@@ -1142,12 +1172,18 @@ void AREsserMainView::paint(juce::Graphics& g)
     g.drawText("IN", 602, 16, 20, 20, juce::Justification::centredRight, false);
     const float inDb = processor.apvts.getRawParameterValue("inputGain")->load();
     g.setColour(juce::Colour(0xffe4e4e7));
-    g.drawText((inDb > 0.05f ? "+" : "") + juce::String(inDb, 1), 688, 16, 32, 20, juce::false);aa));
-    g.drawText("MIX", 722, 16, 24, 20, juce::false);processor.apvts.getRawParameterValue("mix")->load()));
+    g.drawText((inDb > 0.05f ? "+" : "") + juce::String(inDb, 1), 688, 16, 32, 20, juce::Justification::centredLeft, false);
+    g.setColour(juce::Colour(0xffa1a1aa));
+    g.drawText("MIX", 722, 16, 24, 20, juce::Justification::centredRight, false);
+    const int mixVal = static_cast<int>(std::round(processor.apvts.getRawParameterValue("mix")->load()));
     g.setColour(juce::Colour(0xffe4e4e7));
-    g.drawText(juce::String(mixVal) + "%", 812, 16, 36, 20, juce::false);48.0f, 900.0f, 176.0f);
+    g.drawText(juce::String(mixVal) + "%", 812, 16, 36, 20, juce::Justification::centredLeft, false);
+
+    // 2. Analyzer + Detection Bay
+    drawModuleBay(10.0f, 48.0f, 900.0f, 176.0f);
     g.setFont(makeFont(9.0f, true, false));
-    g.setColour(g.drawText("DETECTION", 20, 178, 96, 12, juce::Justification::left, false);
+    g.setColour(juce::Colour(0xffd4d4d8));
+    g.drawText("DETECTION", 20, 178, 96, 12, juce::Justification::left, false);
 
     // Separation activity bar
     g.setColour(juce::Colours::black);
@@ -1303,7 +1339,8 @@ void AREsserMainView::paint(juce::Graphics& g)
         const float ty = outTrY + (outTrH / 7.0f) * t;
         g.setColour(juce::Colour(0xff71717a));
         g.drawText(outTicks[t], 784, static_cast<int>(ty - 5), 24, 10, juce::Justification::right, false);
-        g.setColour(g.drawHorizontalLine(static_cast<int>(ty), 810.0f, 814.0f);
+        g.setColour(juce::Colour(0xff3f3f46));
+        g.drawHorizontalLine(static_cast<int>(ty), 810.0f, 814.0f);
     }
 
     auto drawOutMeter = [&](float mx, float norm)
@@ -1315,7 +1352,8 @@ void AREsserMainView::paint(juce::Graphics& g)
         if (norm > 0.005f)
         {
             const float mh = (outTrH - 4.0f) * juce::jlimit(0.0f, 1.0f, norm);
-og(juce::Colour(0xffd97706), mx, outTrY + outTrH,
+            juce::ColourGradient og(juce::Colour(0xffd97706), mx, outTrY + outTrH,
+
                                     juce::Colour(0xfffde047), mx, outTrY, false);
             g.setGradientFill(og);
             g.fillRect(mx + 1.5f, outTrY + outTrH - 2.0f - mh, 7.0f, mh);
@@ -1356,7 +1394,8 @@ og(juce::Colour(0xffd97706), mx, outTrY + outTrH,
 
     juce::ColourGradient line2Grad(juce::Colours::transparentBlack, midX - 86.0f, 500.0f,
                                    juce::Colours::transparentBlack, midX + 86.0f, 500.0f, false);
-    line2Grad.addColour(0.5, jug.setGradientFill(line2Grad);
+    line2Grad.addColour(0.5, juce::Colour(0xff3f3f46));
+    g.setGradientFill(line2Grad);
     g.fillRect(midX - 86.0f, 500.0f, 172.0f, 1.0f);
 
     g.setFont(makeFont(12.0f, false, true));
