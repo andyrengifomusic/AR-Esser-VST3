@@ -224,8 +224,6 @@ bool AREsserAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
     if (mainOut != juce::AudioChannelSet::mono() && mainOut != juce::AudioChannelSet::stereo())
         return false;
 
-    if (mainIn != juce::AudioChannelSet::mono() && mainIn != jureturn false;
-
     if (mainIn != juce::AudioChannelSet::mono() && mainIn != juce::AudioChannelSet::stereo())
         return false;
 
@@ -378,9 +376,7 @@ void AREsserAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     const float sibPanR = std::sin(sibPanRad) * juce::MathConstants<float>::sqrt2;
 
     const float bodyPanRad = ((bodyPan + 100.0f) / 200.0f) * juce::MathConstants<float>::halfPi;
-    const float bodyPanL = std::cos(bodyPanRad) * ju```
-
-**9. `AREsserAudioProcessor::processBlock` (`curInPeak`, `blockSibOut` y `blockBodyOut`)**
+    const float bodyPanL = std::cos(bodyPanRad) * juce::MathConstants<float>::sqrt2;
     const float bodyPanR = std::sin(bodyPanRad) * juce::MathConstants<float>::sqrt2;
 
     const float* inL = buffer.getReadPointer(0);
@@ -475,16 +471,13 @@ void AREsserAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         const float procBodyL = (bMid + bSide) * bodyGain * bodyPanL;
         const float procBodyR = (bMid - bSide) * bodyGain * bodyPanR;
 
-        const float curSibPeak = std::max(std::abs(procSibL), std::abs(procSibR));
-        const float curBodyPeak = std::max(std::abs(procBodyL), std::abs(procBodyR));
-        const float curRawSibPeak = std::max(std::abs(rawSibL), std::abs(rawSibR));
-                const float curInPeak = std::max(std::abs(dryR));blockSibOut, sibActive ? curSibPeak : 0.0f);
+        const float curInPeak = std::max(std::abs(dryL), std::abs(dryR));
+        blockSibOut = std::max(blockSibOut, sibActive ? curSibPeak : 0.0f);
         blockBodyOut = std::max(blockBodyOut, bodyActive ? curBodyPeak : 0.0f);
 
         specInRing[static_cast<size_t>(sIdx)] = (dryL + dryR) * 0.5f;
         specSibRing[static_cast<size_t>(sIdx)] = sibActive ? (procSibL + procSibR) * 0.5f : 0.0f;
-        specBodyRing[static_cast<size_t>(sIdx)] = bodyActive ? (procBodyL + procBodyR) * 0.5f : 0.0f;
-        sIdx = (sIdx + 1) % kFftSize;
+        specBodyRing[static_cast<size_t>(sIdx)] = bodyActive ? (procBodyL + procBodyR) * 0.5sIdx = (sIdx + 1) % kFftSize;
 
         waveAccIn = std::max(waveAccIn, curInPeak);
         waveAccBody = std::max(waveAccBody, bodyActive ? curBodyPeak : 0.0f);
@@ -642,7 +635,7 @@ void AREsserAudioProcessor::setCurrentProgram(int index)
     }
 }
 
-juce::ValueTree AREsserAudioProcessor::captureSlotTree() const
+juce::ValueTree AREsserAudioProcessor::captureSlotTree()
 {
     auto tree = apvts.copyState();
     juce::String sibStr, bodyStr;
@@ -740,8 +733,9 @@ void AREsserAudioProcessor::setStateInformation(const void* data, int sizeInByte
     }
 }
 
-juce::AudioProcessorEditor* AREsser{
-    return new AREsserAudioProcessorEditor(*this);
+juce::AudioProcessorEditor* AREsserAudioProcessor::createEditor()
+{
+  return new AREsserAudioProcessorEditor(*this);
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
