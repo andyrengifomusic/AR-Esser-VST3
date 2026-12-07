@@ -471,13 +471,17 @@ void AREsserAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         const float procBodyL = (bMid + bSide) * bodyGain * bodyPanL;
         const float procBodyR = (bMid - bSide) * bodyGain * bodyPanR;
 
+        const float curSibPeak = std::max(std::abs(procSibL), std::abs(procSibR));
+        const float curBodyPeak = std::max(std::abs(procBodyL), std::abs(procBodyR));
+        const float curRawSibPeak = std::max(std::abs(rawSibL), std::abs(rawSibR));
         const float curInPeak = std::max(std::abs(dryL), std::abs(dryR));
         blockSibOut = std::max(blockSibOut, sibActive ? curSibPeak : 0.0f);
         blockBodyOut = std::max(blockBodyOut, bodyActive ? curBodyPeak : 0.0f);
 
         specInRing[static_cast<size_t>(sIdx)] = (dryL + dryR) * 0.5f;
         specSibRing[static_cast<size_t>(sIdx)] = sibActive ? (procSibL + procSibR) * 0.5f : 0.0f;
-        specBodyRing[static_cast<size_t>(sIdx)] = bodyActive ? (procBodyL + procBodyR) * 0.5sIdx = (sIdx + 1) % kFftSize;
+        specBodyRing[static_cast<size_t>(sIdx)] = bodyActive ? (procBodyL + procBodyR) * 0.5f : 0.0f;
+        sIdx = (sIdx + 1) % kFftSize;
 
         waveAccIn = std::max(waveAccIn, curInPeak);
         waveAccBody = std::max(waveAccBody, bodyActive ? curBodyPeak : 0.0f);
