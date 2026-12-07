@@ -7,8 +7,8 @@ void addLayerParams(juce::AudioProcessorValueTreeState::ParameterLayout& layout,
                     const juce::String& prefix,
                     bool isSib)
 {
-    auto addFloat = [&](const juce::String& id, constname, float skew = 1.0f)
-    {
+    auto addFloat = [&](const juce::String& id, const juce::String& name,
+                        float minV, float maxV, float step, float defV, float skew = 1.0f)    {
         juce::NormalisableRange<float> range(minV, maxV, step);
         if (skew != 1.0f)
             range.setSkewForCentre(std::sqrt(minV * maxV));
@@ -57,7 +57,8 @@ void addLayerParams(juce::AudioProcessorValueTreeState::ParameterLayout& layout,
     layout.add(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID{ prefix + "sat_mode", 1 },
         tag + "Sat Mode",
-        "TUBE", "TAPE", "CRISP" },));
+        juce::StringArray{ "TUBE", "TAPE", "CRISP" },
+        isSib ? 1 : 0));
     addFloat("sat_drive", tag + "Sat Drive", 0.0f, 100.0f, 1.0f, isSib ? 25.0f : 20.0f);
     addFloat("sat_tone", tag + "Sat Tone", -100.0f, 100.0f, 1.0f, isSib ? -20.0f : 10.0f);
     addFloat("sat_mix", tag + "Sat Mix", 0.0f, 100.0f, 1.0f, 100.0f);
@@ -98,11 +99,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout AREsserAudioProcessor::creat
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID{ "bypass", 1 }, "Bypass", false));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
-        "inputGain", 1 }, "Input Gain",<float>(-18.0f, 18.0f, 0.1f), 0.0f));
+        juce::ParameterID{ "inputGain", 1 }, "Input Gain",
+        juce::NormalisableRange<float>(-18.0f, 18.0f, 0.1f), 0.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
-        "outputGain", 1 }, "Output Gain",<float>(-48.0f, 12.0f, 0.1f), 0.0f));
+        juce::ParameterID{ "outputGain", 1 }, "Output Gain",
+        juce::NormalisableRange<float>(-48.0f, 12.0f, 0.1f), 0.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
-        "mix", 1 }, "Mix",0.0f, 100.0f, 1.0f), 100.0f));
+        juce::ParameterID{ "mix", 1 }, "Mix",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 100.0f));
     layout.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID{ "limiter", 1 }, "Limiter", true));
     layout.add(std::make_unique<juce::AudioParameterChoice>(
@@ -112,7 +116,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout AREsserAudioProcessor::creat
     layout.add(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{ "threshold", 1 }, "Threshold",
         juce::NormalisableRange<float>(-60.0f, 0.0f, 0.1f), -32.0f));
-    layout.add(juce::ParameterID{ "sensitivity", 1 }, "Sensitivity",
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{ "sensitivity", 1 }, "Sensitivity",
         juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 68.0f));
 
     juce::NormalisableRange<float> minFreqRange(1200.0f, 10000.0f, 10.0f);
@@ -148,7 +153,8 @@ AREsserAudioProcessor::AREsserAudioProcessor()
     slotBState = captureSlotTree();
 }
 
-void ARE{
+void AREsserAudioProcessor::initDefaultOrders()
+{
     const std::array<int, 8> defOrder = {
         LayerDSP::Eq, LayerDSP::DeHarsh, LayerDSP::Comp, LayerDSP::Sat,
         LayerDSP::Chorus, LayerDSP::Delay, LayerDSP::Reverb, LayerDSP::Pitch
@@ -220,10 +226,15 @@ bool AREsserAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
 
     if (mainIn != juce::AudioChannelSet::mono() && mainIn != jureturn false;
 
-    if (mainIn == juce::Audio&& mainOut == juce::AudioChannelSet::mono())    return true;
+    if (mainIn != juce::AudioChannelSet::mono() && mainIn != juce::AudioChannelSet::stereo())
+        return false;
+
+    return true;
 }
 
-void AREsserAudioProcessor::loadLayerFxFromAPVTS(const juprefix, LayerFxParams& out) constid) { return apvts.getRawParameterValue(prefix + id)->load(); };
+void AREsserAudioProcessor::loadLayerFxFromAPVTS(const juce::String& prefix, LayerFxParams& out) const
+{
+    auto getF = [&](const juce::String& id) { return apvts.getRawParameterValue(prefix + id)->load(); };
     auto getB = [&](const juce::String& id) { return apvts.getRawParameterValue(prefix + id)->load() >= 0.5f; };
 
     out.eqOn = getB("eq_on");
@@ -350,7 +361,8 @@ void AREsserAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
 
     const float inGain = std::pow(10.0f, inputGainDb / 20.0f);
     const float outGain = std::pow(10.0f, outputGainDb / 20.0f);
-    const float sibGain =sibGainDb / 20.0f); float bodyGain = std::pow(10.0f, bodyGainDb / 20.0f);
+    const float sibGain = std::pow(10.0f, sibGainDb / 20.0f);
+    const float bodyGain = std::pow(10.0f, bodyGainDb / 20.0f);
 
     const float smoothAtt = std::exp(-1.0f / (std::max(0.5f, smoothMs * 0.35f) * 0.001f * static_cast<float>(sr)));
     const float smoothRel = std::exp(-1.0f / (std::max(1.0f, smoothMs * 1.4f) * 0.001f * static_cast<float>(sr)));
@@ -365,7 +377,10 @@ void AREsserAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     const float sibPanL = std::cos(sibPanRad) * juce::MathConstants<float>::sqrt2;
     const float sibPanR = std::sin(sibPanRad) * juce::MathConstants<float>::sqrt2;
 
-    const float bodyPanRad = ((bodyPan + 100.0f) / 200.0f) * juconst float bodyPanL = std::cos(bodyPanRad) * juce::MathConstants<float>::sqrt2;
+    const float bodyPanRad = ((bodyPan + 100.0f) / 200.0f) * juce::MathConstants<float>::halfPi;
+    const float bodyPanL = std::cos(bodyPanRad) * ju```
+
+**9. `AREsserAudioProcessor::processBlock` (`curInPeak`, `blockSibOut` y `blockBodyOut`)**
     const float bodyPanR = std::sin(bodyPanRad) * juce::MathConstants<float>::sqrt2;
 
     const float* inL = buffer.getReadPointer(0);
@@ -463,7 +478,8 @@ void AREsserAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         const float curSibPeak = std::max(std::abs(procSibL), std::abs(procSibR));
         const float curBodyPeak = std::max(std::abs(procBodyL), std::abs(procBodyR));
         const float curRawSibPeak = std::max(std::abs(rawSibL), std::abs(rawSibR));
-        const float curInPeak = std::max(std::abs(dryL),blockSibOut = std::max(blockSibOut, sibActive ?blockBodyOut = std::max(blockBodyOut, bodyActive ? curBodyPeak : 0.0f);
+                const float curInPeak = std::max(std::abs(dryR));blockSibOut, sibActive ? curSibPeak : 0.0f);
+        blockBodyOut = std::max(blockBodyOut, bodyActive ? curBodyPeak : 0.0f);
 
         specInRing[static_cast<size_t>(sIdx)] = (dryL + dryR) * 0.5f;
         specSibRing[static_cast<size_t>(sIdx)] = sibActive ? (procSibL + procSibR) * 0.5f : 0.0f;
@@ -472,7 +488,8 @@ void AREsserAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
 
         waveAccIn = std::max(waveAccIn, curInPeak);
         waveAccBody = std::max(waveAccBody, bodyActive ? curBodyPeak : 0.0f);
-        waveAccSib = std::max(waveAccSib, sibActive ? curwaveAccRawSib = std::max(waveAccRawSib, curRawSibPeak);
+        waveAccSib = std::max(waveAccSib, sibActive ? curSibPeak : 0.0f);
+        waveAccRawSib = std::max(waveAccRawSib, curRawSibPeak);
         if (++waveSampleAccum >= waveStride)
         {
             const int wIdx = waveWriteIdx.load(std::memory_order_relaxed) % kWaveHistorySize;
@@ -501,14 +518,16 @@ void AREsserAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         else if (listenMode == 3)
         {
             const float wetL = (sibActive ? procSibL : 0.0f) + (bodyActive ? procBodyL : 0.0f);
-            const float wetR = (sibActive ?+ (bodyActive ? procBodyR : 0.0f);
+            const float wetR = (sibActive ? procSibR : 0.0f) + (bodyActive ? procBodyR : 0.0f);
+
             finalL = dryL - wetL;
             finalR = dryR - wetR;
         }
         else
         {
             const float wetL = (sibActive ? procSibL : 0.0f) + (bodyActive ? procBodyL : 0.0f);
-            const float wetR = (sibActive ? procSibR : 0.0f) + (bodyActive ? procBodyfinalL = dryL * (1.0f - wetMix) + wetL * wetMix;
+            const float wetR = (sibActive ? procSibR : 0.0f) + (bodyActive ? procBodyR : 0.0f);
+            finalL = dryL * (1.0f - wetMix) + wetL * wetMix;
             finalR = dryR * (1.0f - wetMix) + wetR * wetMix;
         }
 
@@ -648,7 +667,9 @@ void AREsserAudioProcessor::restoreSlotTree(const juce::ValueTree& tree)
         if (tokens.size() == 8)
         {
             for (size_t i = 0; i < 8; ++i)
-                dest[i].store(7, tokens[static_cast<int>(i)].getIntValue()),}
+                dest[i].store(juce::jlimit(0, 7, tokens[static_cast<int>(i)].getIntValue()),
+                              std::memory_order_relaxed);
+        }
     };
     if (tree.hasProperty("sibOrder")) parseOrder(tree.getProperty("sibOrder").toString(), sibOrder);
     if (tree.hasProperty("bodyOrder")) parseOrder(tree.getProperty("bodyOrder").toString(), bodyOrder);
@@ -719,7 +740,7 @@ void AREsserAudioProcessor::setStateInformation(const void* data, int sizeInByte
     }
 }
 
-juce::AudioProcessorEditor* AREsserAudio{
+juce::AudioProcessorEditor* AREsser{
     return new AREsserAudioProcessorEditor(*this);
 }
 
