@@ -20,7 +20,7 @@ const char* getModuleShortName(int modId)
         case LayerDSP::DeHarsh: return "DE-HARSH";
         case LayerDSP::Comp:    return "COMP";
         case LayerDSP::Sat:     return "SAT";
-        case LayerDSP::"CHORUS";Slider`**
+        case LayerDSP::Chorus:  return "CHORUS";
         case LayerDSP::Delay:   return "DELAY";
         case LayerDSP::Reverb:  return "REVERB";
         case LayerDSP::Pitch:   return "PITCH";
@@ -299,7 +299,7 @@ void WaveformSpectrumDisplay::computeFft(const std::array<float, AREsserAudioPro
     for (int b = 0; b < N / 2; ++b)
     {
         const float mag = fftWorkspace[b] * scale;
-        const float db =0.0f, 20.0f * std::log10(std::max(1e-5f, mag)));
+        const float db = juce::jlimit(-66.0f, 0.0f, 20.0f * std::log10(std::max(1e-5f, mag)));
         outDb[b] = outDb[b] * 0.6f + db * 0.4f;
     }
 }
@@ -449,7 +449,8 @@ void WaveformSpectrumDisplay::paint(juce::Graphics& g)
         const float threshNorm = juce::jlimit(0.0f, 1.0f, (threshDb + 60.0f) / 60.0f);
         const float threshOff = threshNorm * maxHalfH;
         const float dashes[2] = { 4.0f, 3.0f };
-        g.setColour(g.drawDashedLine(juce::Line<float>(0.0f, midY - threshOff, w, midY - threshOff), dashes, 2, 1.2f);
+        g.setColour(juce::Colour(0xfffbbf24).withAlpha(0.85f));
+        g.drawDashedLine(juce::Line<float>(0.0f, midY - threshOff, w, midY - threshOff), dashes, 2, 1.2f);
         g.drawDashedLine(juce::Line<float>(0.0f, midY + threshOff, w, midY + threshOff), dashes, 2, 1.2f);
         g.fillEllipse(w - 16.0f, midY - threshOff - 4.0f, 8.0f, 8.0f);
     }
@@ -462,7 +463,9 @@ void WaveformSpectrumDisplay::paint(juce::Graphics& g)
             g.setColour(juce::Colour(0xff3f3f46).withAlpha(0.38f));
             g.drawVerticalLine(static_cast<int>(x), oy, oy + h);
             g.setColour(juce::Colour(0xff71717a));
-            juce::String lbl = gf >= 1000.0f ? juce::String(static_cast<int>(gf / 1000.0f)) + "k" :g.drawText(lbl, static_cast<int>(x + 3), static_cast<int>(oy + h - 13), 26, 11, juce::Justification::left, false);
+            juce::String lbl = gf >= 1000.0f ? juce::String(static_cast<int>(gf / 1000.0f)) + "k"
+                                             : juce::String(static_cast<int>(gf));
+            g.drawText(lbl, static_cast<int>(x + 3), static_cast<int>(oy + h - 13), 26, 11, juce::Justification::left, false);
         }
 
         for (float gd : { -12.0f, -24.0f, -36.0f, -48.0f, -60.0f })
@@ -471,7 +474,10 @@ void WaveformSpectrumDisplay::paint(juce::Graphics& g)
             g.setColour(juce::Colour(0xff3f3f46).withAlpha(0.32f));
             g.drawHorizontalLine(static_cast<int>(y), 0.0f, w);
             g.setColour(juce::Colour(0xff52525b));
-            g.drawText(juce::String(static_cast<int>(gd)), 4, static_cast<int>(y - 11), 28, 10, juce::false); w);
+            g.drawText(juce::String(static_cast<int>(gd)), 4, static_cast<int>(y - 11), 28, 10, juce::Justification::left, false);
+        }
+
+        const float xMin = freqToX(minFreqHz, w);
         const float xMax = freqToX(maxFreqHz, w);
         g.setColour(juce::Colour(0xff10b981).withAlpha(0.08f));
         g.fillRect(xMin, oy, juce::jmax(2.0f, xMax - xMin), h);
