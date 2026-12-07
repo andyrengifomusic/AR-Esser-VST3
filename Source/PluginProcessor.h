@@ -569,7 +569,7 @@ private:
 
     void initDefaultOrders();
     void loadLayerFxFromAPVTS(const juce::String& prefix, LayerFxParams& out) const;
-    juce::ValueTree captureSlotTree() const;
+    juce::ValueTree captureSlotTree();
     void restoreSlotTree(const juce::ValueTree& tree);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AREsserAudioProcessor)
